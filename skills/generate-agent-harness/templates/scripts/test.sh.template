@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Unit tests — HARD gate. Non-zero exit fails the feature's Definition of Done.
+#
+# Render contract: {{TEST_COMMAND}} is replaced at generation with a validated
+# unit-test command. It is substituted inside DOUBLE quotes, so single-quoted
+# args in the command (e.g. pytest -k 'a or b') are preserved correctly; the
+# generator must escape any literal " $ ` or backslash in the command. If the
+# tool is absent at run time the command fails and set -e propagates the
+# non-zero exit — a missing tool is never a pass. If no test command can be
+# resolved, the generator MUST emit a guard that exits non-zero, not a blank.
+
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+echo "Running unit tests for {{PROJECT_NAME}}..."
+
+TEST_COMMAND="{{TEST_COMMAND}}"
+if [ -z "$TEST_COMMAND" ] || [ "$TEST_COMMAND" = "NOT_CONFIGURED" ]; then
+  echo "BLOCKER: no unit-test command configured. Running no tests is not a pass." >&2
+  exit 2
+fi
+
+eval "$TEST_COMMAND"
+
+echo "✓ Unit tests passed (exit 0)"

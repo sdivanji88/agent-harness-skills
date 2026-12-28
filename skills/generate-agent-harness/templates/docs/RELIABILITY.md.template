@@ -1,0 +1,87 @@
+# Reliability — {{PROJECT_NAME}}
+
+> Performance targets, scale, observability, failure modes, and operational characteristics.
+
+## Performance targets
+
+{{PERFORMANCE_TARGETS}}
+
+Specific targets:
+
+- **Latency (p50 / p95 / p99):** {{TODO}}
+- **Throughput:** {{TODO}}
+- **Resource budget (CPU / memory):** {{TODO}}
+- **Startup time:** {{TODO}}
+
+## Scale targets
+
+{{SCALE_TARGETS}}
+
+Specific targets:
+
+- **Concurrent users:** {{TODO}}
+- **Requests per second sustained:** {{TODO}}
+- **Data volume (total / growth rate):** {{TODO}}
+- **Failure isolation boundary:** {{TODO}}
+
+## Observability
+
+### Structured logging
+
+All services emit JSON log entries with:
+
+- `timestamp` (ISO 8601 UTC)
+- `level` (DEBUG / INFO / WARN / ERROR)
+- `service` (which module emitted)
+- `message` (human-readable)
+- `data` (structured payload for filtering/aggregation)
+
+{{TODO: link to the logger module / wrapper used here. If none yet, this is the first thing to add — without structured logging, debugging in production is guesswork.}}
+
+### Metrics
+
+{{TODO: what counters, gauges, histograms are emitted? Where do they go (Prometheus, Datadog, etc.)?}}
+
+### Tracing
+
+{{TODO: is distributed tracing in place? What correlation ID propagates between services?}}
+
+### Dashboards & alerts
+
+{{TODO: links to dashboards. Which alerts page someone, on what conditions?}}
+
+## Failure modes
+
+For each anticipated failure, document: trigger, detection, blast radius, recovery.
+
+{{TODO: catalog of known failure modes. Common categories:
+- Datastore unavailable
+- Upstream API timeout
+- Bad input data
+- Resource exhaustion (memory, file handles)
+- Bad deploy
+}}
+
+## Backpressure & degradation
+
+{{TODO: what does this system do when overloaded? Does it shed load, queue, fail fast, degrade gracefully?}}
+
+## Disaster recovery
+
+{{TODO: backups, restore procedure, RTO, RPO if applicable.}}
+
+## Deployment
+
+{{DEPLOYMENT}}
+
+### Rollout strategy
+
+{{TODO: blue/green? canary? feature-flagged? How long is a typical rollout?}}
+
+### Rollback
+
+{{TODO: how long does rollback take? Is it automated? What signals trigger it?}}
+
+## Capacity planning
+
+{{TODO: how do we know when we need to scale? What are the leading indicators?}}

@@ -1,0 +1,193 @@
+#!/usr/bin/env bash
+# Architecture review — HARD gate. Two stages:
+#   1. Static metrics (hard): file LOC and import fan-out, computed over the
+#      whole tree or a baseline-limited set for brownfield projects.
+#   2. LLM audit (reported): audits the diff vs the CORRECT base against
+#      docs/architecture-rules.md. A skipped/errored audit is reported as
+#      SKIPPED/ERROR — never silently counted as a pass.
+# A static-metric violation, or an LLM FAIL, blocks the Definition of Done.
+#
+# Brownfield note: set ARCH_BASELINE_ONLY=1 to restrict static metrics to files
+# changed since the review base, so unrelated legacy code does not fail the gate.
+
+set -uo pipefail
+
+cd "$(dirname "$0")/.."
+
+REPORT_FILE=".architecture-review.md"
+FAILED=0
+
+# Thresholds — tune per project.
+MAX_FILE_LOC=500
+MAX_IMPORTS_PER_FILE=15
+
+# --- Determine the correct review base (not silently HEAD~1) ---
+default_branch() {
+  # Not bound to the pipe: a failed symbolic-ref must fall back to "main",
+  # but `... | sed || echo main` never fires the fallback (sed exits 0).
+  local ref
+  ref=$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null || true)
+  ref=${ref#origin/}
+  echo "${ref:-main}"
+}
+# Resolve the review base to a SINGLE commit sha, or empty if none exists.
+# Empty means "no base to diff against" — the LLM stage then reports SKIPPED,
+# never a spurious PASS from an unusable multi-line/invalid base.
+review_base() {
+  local candidate db mb
+  if [ -n "${REVIEW_BASE:-}" ]; then
+    candidate="$REVIEW_BASE"
+  else
+    db=$(default_branch)
+    mb=$(git merge-base HEAD "origin/$db" 2>/dev/null || git merge-base HEAD "$db" 2>/dev/null || true)
+    if [ -n "$mb" ]; then candidate="$mb"; else candidate="HEAD~1"; fi
+  fi
+  # Verify the candidate resolves to a real commit; emit its sha or nothing.
+  git rev-parse --verify --quiet "${candidate}^{commit}" 2>/dev/null || true
+}
+
+BASE=""
+if git rev-parse --git-dir > /dev/null 2>&1; then BASE=$(review_base); fi
+
+echo "# Architecture review — $(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$REPORT_FILE"
+echo "" >> "$REPORT_FILE"
+echo "Review base: \`${BASE:-<none — no base commit to diff against>}\`" >> "$REPORT_FILE"
+echo "" >> "$REPORT_FILE"
+echo "## Stage 1 — static metrics (hard)" >> "$REPORT_FILE"
+echo "" >> "$REPORT_FILE"
+
+# --- Collect source files (NUL-delimited, whitespace-safe) ---
+collect_all() {
+  find . -type f \
+    \( -name "*.py" -o -name "*.ts" -o -name "*.tsx" -o -name "*.js" -o -name "*.jsx" \
+       -o -name "*.go" -o -name "*.rs" -o -name "*.java" -o -name "*.rb" -o -name "*.kt" \) \
+    -not -path "./node_modules/*" -not -path "./.git/*" -not -path "./vendor/*" \
+    -not -path "./dist/*" -not -path "./build/*" -not -path "./.venv/*" \
+    -not -path "./target/*" -print0 2>/dev/null
+}
+collect_baseline() {
+  # Only files changed since BASE, filtered to source extensions, NUL-delimited.
+  git diff --name-only -z "$BASE" 2>/dev/null | while IFS= read -r -d '' f; do
+    case "$f" in
+      *.py|*.ts|*.tsx|*.js|*.jsx|*.go|*.rs|*.java|*.rb|*.kt) [ -f "$f" ] && printf '%s\0' "$f" ;;
+    esac
+  done
+}
+
+if [ "${ARCH_BASELINE_ONLY:-0}" = "1" ] && [ -n "$BASE" ]; then
+  COLLECT=collect_baseline
+  echo "_Scope: files changed since \`$BASE\` (ARCH_BASELINE_ONLY=1)._" >> "$REPORT_FILE"
+else
+  COLLECT=collect_all
+  echo "_Scope: entire tree._" >> "$REPORT_FILE"
+fi
+echo "" >> "$REPORT_FILE"
+
+# 1a. Files exceeding LOC threshold
+echo "### Files exceeding $MAX_FILE_LOC LOC" >> "$REPORT_FILE"
+OVERSIZED=0
+while IFS= read -r -d '' f; do
+  loc=$(wc -l < "$f" | tr -d ' ')
+  if [ "${loc:-0}" -gt "$MAX_FILE_LOC" ]; then
+    echo "- $f ($loc lines)" >> "$REPORT_FILE"; OVERSIZED=$((OVERSIZED + 1))
+  fi
+done < <($COLLECT)
+if [ "$OVERSIZED" -eq 0 ]; then echo "_None._" >> "$REPORT_FILE"; else
+  echo "" >> "$REPORT_FILE"
+  echo "**FAIL:** $OVERSIZED file(s) exceed the LOC threshold. Split into deeper modules." >> "$REPORT_FILE"
+  FAILED=1
+fi
+echo "" >> "$REPORT_FILE"
+
+# 1b. Files with too many imports (information-leakage smell)
+echo "### Files with > $MAX_IMPORTS_PER_FILE imports" >> "$REPORT_FILE"
+LEAKY=0
+while IFS= read -r -d '' f; do
+  # `grep -c` already prints 0 (and exits 1) on no match, so no `|| echo 0` —
+  # that would append a second line and break the numeric comparison below.
+  case "$f" in
+    *.py) count=$(grep -cE "^(import |from .* import )" "$f" 2>/dev/null) ;;
+    *.ts|*.tsx|*.js|*.jsx) count=$(grep -cE "^(import |const .* = require)" "$f" 2>/dev/null) ;;
+    *.go) count=$(awk '/^import \(/,/^\)/' "$f" 2>/dev/null | grep -cE '^\s*"') ;;
+    *) count=0 ;;
+  esac
+  if [ "${count:-0}" -gt "$MAX_IMPORTS_PER_FILE" ]; then
+    echo "- $f ($count imports)" >> "$REPORT_FILE"; LEAKY=$((LEAKY + 1))
+  fi
+done < <($COLLECT)
+if [ "$LEAKY" -eq 0 ]; then echo "_None._" >> "$REPORT_FILE"; else
+  echo "" >> "$REPORT_FILE"
+  echo "**FAIL:** $LEAKY file(s) import too many things. Likely information leak." >> "$REPORT_FILE"
+  FAILED=1
+fi
+echo "" >> "$REPORT_FILE"
+
+# 1c. Function length / complexity via language-native tooling (reported honestly).
+echo "### Function length & complexity" >> "$REPORT_FILE"
+if command -v radon > /dev/null 2>&1; then
+  # Capture stdout and exit code separately — an errored radon (syntax error,
+  # crash) must not be reported as "all under threshold" (skip != pass).
+  COMPLEX=$(radon cc . -n C -s 2>/dev/null); RADON_RC=$?
+  if [ "$RADON_RC" -ne 0 ]; then
+    { echo '```'; echo "$COMPLEX"; echo '```'; echo "**ERROR:** radon exited $RADON_RC — complexity not measured. Not a pass."; } >> "$REPORT_FILE"
+    FAILED=1
+  elif [ -n "$COMPLEX" ]; then
+    { echo '```'; echo "$COMPLEX"; echo '```'; echo "**FAIL:** functions exceed complexity threshold C."; } >> "$REPORT_FILE"
+    FAILED=1
+  else
+    echo "_radon: all Python functions under threshold._" >> "$REPORT_FILE"
+  fi
+else
+  echo "_SKIPPED: no language-native complexity tool (e.g. radon) in PATH. Not measured — not a pass for this dimension._" >> "$REPORT_FILE"
+fi
+echo "" >> "$REPORT_FILE"
+
+# --- Stage 2 — LLM audit against the diff (reported, skip != pass) ---
+echo "## Stage 2 — LLM audit against docs/architecture-rules.md" >> "$REPORT_FILE"
+echo "" >> "$REPORT_FILE"
+LLM_STATUS="SKIPPED"
+if [ ! -f "docs/architecture-rules.md" ]; then
+  echo "**SKIPPED:** docs/architecture-rules.md not found." >> "$REPORT_FILE"
+elif ! command -v claude > /dev/null 2>&1; then
+  echo "**SKIPPED:** claude CLI not in PATH. Audit not run (not a pass)." >> "$REPORT_FILE"
+elif [ -z "$BASE" ]; then
+  echo "**SKIPPED:** no git base to diff against." >> "$REPORT_FILE"
+else
+  DIFF=$(git diff "$BASE" 2>/dev/null || echo "")
+  if [ -z "$DIFF" ]; then
+    echo "_No diff vs \`$BASE\` to audit._" >> "$REPORT_FILE"; LLM_STATUS="PASS"
+  else
+    RULES=$(cat docs/architecture-rules.md)
+    PROMPT_FILE=$(mktemp "${TMPDIR:-/tmp}/arch-audit.XXXXXX")
+    {
+      echo "Audit the following code diff against these architecture rules. Be strict — flag any HIGH-CONFIDENCE violation. Skip low-confidence concerns."
+      echo "Output: if no violations print exactly \"PASS\"; else print \"FAIL\" then a bulleted list of (file:line, rule, why)."
+      echo ""; echo "Rules:"; echo "$RULES"; echo ""; echo "Diff:"; echo "$DIFF"
+    } > "$PROMPT_FILE"
+    AUDIT=$(claude -p "$(cat "$PROMPT_FILE")" 2>&1 || echo "AUDIT_ERROR")
+    rm -f "$PROMPT_FILE"
+    { echo '```'; echo "$AUDIT"; echo '```'; } >> "$REPORT_FILE"
+    # Verdict = first non-empty, non-code-fence line, so a FAIL wrapped in a
+    # markdown fence (line 1 = ```) is not misread as PASS. Check ERROR first.
+    VERDICT_LINE=$(printf '%s\n' "$AUDIT" | grep -vE '^[[:space:]]*```' | grep -vE '^[[:space:]]*$' | head -1)
+    if printf '%s' "$AUDIT" | grep -qi "AUDIT_ERROR"; then
+      LLM_STATUS="ERROR"; echo "**ERROR:** audit invocation failed — not a pass." >> "$REPORT_FILE"; FAILED=1
+    elif printf '%s' "$VERDICT_LINE" | grep -qiE "^[[:space:]]*FAIL"; then
+      LLM_STATUS="FAIL"; FAILED=1
+    else LLM_STATUS="PASS"; fi
+  fi
+fi
+echo "" >> "$REPORT_FILE"
+echo "LLM audit status: **$LLM_STATUS**" >> "$REPORT_FILE"
+
+echo "" >> "$REPORT_FILE"
+echo "## Result" >> "$REPORT_FILE"
+if [ "$FAILED" -eq 0 ]; then
+  echo "**PASS** — static metrics clean; LLM audit: $LLM_STATUS." >> "$REPORT_FILE"
+  echo "✓ Architecture review passed. Report: $REPORT_FILE"
+  exit 0
+else
+  echo "**FAIL** — see findings above." >> "$REPORT_FILE"
+  echo "✗ Architecture review FAILED. Report: $REPORT_FILE"
+  exit 1
+fi

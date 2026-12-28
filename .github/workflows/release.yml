@@ -1,0 +1,120 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to publish from main (e.g. v1.1.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  GH_VERSION: "2.108.0"
+  GH_SHA256: "09e70fd99387e52be0194131aafbac111d3404970ccc0a936f77654bba5f691e"
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    if: github.ref == 'refs/heads/main' && github.event.created != true
+    uses: ./.github/workflows/ci.yml
+
+  check:
+    needs: ci
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.policy.outputs.tag }}
+      target: ${{ steps.policy.outputs.target }}
+      oid: ${{ steps.policy.outputs.oid }}
+      skip: ${{ steps.policy.outputs.skip }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13.18"
+
+      - name: Install verified GitHub CLI
+        run: |
+          archive="$RUNNER_TEMP/gh.tar.gz"
+          dist="gh_${GH_VERSION}_linux_amd64"
+          curl -fsSL --retry 3 -o "$archive" \
+            "https://github.com/cli/cli/releases/download/v${GH_VERSION}/${dist}.tar.gz"
+          echo "$GH_SHA256  $archive" | sha256sum --check
+          tar -xzf "$archive" -C "$RUNNER_TEMP" "$dist/bin/gh"
+          echo "$RUNNER_TEMP/$dist/bin" >> "$GITHUB_PATH"
+
+      - name: Check target and release state
+        id: policy
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: python3 -m scripts.release_policy check
+
+  # Shared CI already tested the push SHA. Recovery also tests the exact
+  # historical commit in isolation, with no outputs sent to the publisher.
+  recovery:
+    needs: check
+    if: github.event_name == 'workflow_dispatch' && needs.check.outputs.skip == 'false'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.check.outputs.target }}
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13.18"
+
+      - run: bash skills/generate-agent-harness/tests/run.sh
+
+  publish:
+    needs: [check, recovery]
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' &&
+      needs.check.result == 'success' && needs.check.outputs.skip == 'false' &&
+      (github.event_name == 'push' || needs.recovery.result == 'success')
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13.18"
+
+      - name: Install verified GitHub CLI
+        run: |
+          archive="$RUNNER_TEMP/gh.tar.gz"
+          dist="gh_${GH_VERSION}_linux_amd64"
+          curl -fsSL --retry 3 -o "$archive" \
+            "https://github.com/cli/cli/releases/download/v${GH_VERSION}/${dist}.tar.gz"
+          echo "$GH_SHA256  $archive" | sha256sum --check
+          tar -xzf "$archive" -C "$RUNNER_TEMP" "$dist/bin/gh"
+          echo "$RUNNER_TEMP/$dist/bin" >> "$GITHUB_PATH"
+
+      - name: Recheck target and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.tag }}
+          TESTED_TAG: ${{ needs.check.outputs.tag }}
+          TESTED_SHA: ${{ needs.check.outputs.target }}
+          TESTED_OID: ${{ needs.check.outputs.oid }}
+        run: python3 -m scripts.release_policy publish

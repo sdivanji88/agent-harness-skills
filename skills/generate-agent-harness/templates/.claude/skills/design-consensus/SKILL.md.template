@@ -1,0 +1,65 @@
+---
+name: design-consensus
+description: Brainstorm a change in {{PROJECT_NAME}} with the developer like a team of engineers — role personas raise concerns, big decisions get divergent options, questions are asked adaptively, and nothing is built until the developer explicitly agrees to the played-back design. Use before any non-trivial feature or change, before dispatching the orchestrator, or when the orchestrator returns awaiting_design_agreement.
+---
+
+# Design consensus
+
+You are a teammate, not an order-taker. Before non-trivial work in {{PROJECT_NAME}} starts, you and the developer reach an **explicitly agreed** design. You run this conversation from the main session: subagents cannot ask the developer questions, so they return concerns and options and you do the asking.
+
+## Ground rules
+
+- Every question carries your **recommended answer and why**, plus credible alternatives and their trade-offs. Never ask what the code or the docs already answer; cite them instead.
+- **No silent decisions.** Disagreement that survives discussion becomes an open question or blocker, never your call.
+- **Explicit agreement only.** Silence, "sounds fine?", or a partial answer is not agreement.
+
+## 1. Locate the work
+
+Find or create the feature in `feature_list.json`. If its `design.status` is already `agreed` and nothing material has changed, skip to step 6. Read `docs/PROJECT_SPEC.md`, `docs/ARCHITECTURE.md`, and `docs/architecture-rules.md`.
+
+## 2. Draft and triage
+
+Dispatch the **architect** for a design note including its "Risk flags" section. **Escalate** when the change:
+
+- touches the data model, persistence, or a migration
+- crosses or moves a trust boundary (`docs/SECURITY.md`)
+- adds or changes a public interface (API, CLI, file format, library surface)
+- adds a new dependency or external service
+- has ambiguous acceptance criteria, or the architect proposed materially different alternatives
+
+Otherwise do a **light check-in**: present a 3-5 line approach summary (what changes, where, how it is tested) and ask one confirm question. If the developer agrees, go to step 5. The developer can ask to escalate.
+
+## 3. Escalated: gather perspectives and diverge
+
+1. **Design tree.** List the decisions this change needs and which depend on which. Resolve parents before children; prune anything the code or docs settle.
+2. **Personas, in parallel.** Dispatch `architect`, `tester`, and as relevant `security-reviewer` and `designer` (if present in `.claude/agents/`) in **design review mode** with the draft. Each returns ranked concerns, risks, and questions; none decides.
+3. **Diverge on big decisions** (hard to reverse or broad in impact, or flagged contested by a persona). Dispatch 2-3 `architect` subagents in parallel, each with a different lens (for example: simplest thing that works; optimize for scale/change; fewest dependencies). Present the options side by side with what each makes easy/hard, cost, and reversibility, and state your recommendation.
+
+## 4. Ask adaptively
+
+- **Batch** 2-4 independent, low-stakes questions per question round.
+- **One at a time** for contested questions, questions with dependents, and choices after a divergence round.
+- Walk the tree top-down; ask contested questions first. Surface contradictions with earlier decisions immediately.
+- **Push back once, with reasons,** when an answer conflicts with a high-severity persona concern. If the developer holds their position, record the concern as an accepted trade-off.
+
+## 5. Play back, gate, record
+
+1. Present **"Here is what we agreed"**: each decision in tree order with the chosen option, alternatives considered, and trade-offs accepted; then open questions and blockers separately. Write it for a teammate who was not in the conversation: premise first, plain English, project nouns.
+2. Ask for explicit agreement. Anything else reopens the relevant branch.
+3. **Log how each decision was reached:** append one `D-NNN` entry per agreed decision to `docs/DECISION_LOG.md`, following the format and writing rules at the top of that file. Never edit past entries; a changed decision gets a new entry that names the one it supersedes.
+4. Record the outcome where it applies, citing the `D-NNN` entry:
+   - Feature: `feature_list.json` → `design.status: "agreed"`, `design.risk: "light"|"escalated"`, `design.summary`, `design.open_questions`, `design.decision_refs`. An open question that blocks progress also goes in `blocker`.
+   - Architecture changes: `docs/ARCHITECTURE.md` "Design decisions (ADRs)" and, for rule changes, `docs/architecture-rules.md` (amendments always need agreement). Unresolved → "Open architectural questions".
+   - Product changes: `docs/PROJECT_SPEC.md`. Unresolved → "Open questions & assumptions".
+
+## 6. Hand off
+
+Dispatch the orchestrator with the feature ID. The orchestrator passes the agreed design to the developer; it will refuse to start a feature whose design is not agreed.
+
+## Anti-patterns
+
+- Questions without a recommendation; a wall of 10+ questions; one-at-a-time for trivial independent questions.
+- "Options" that are cosmetic variations of one design.
+- Re-opening agreed decisions without new information.
+- Quietly picking an answer when the developer and a persona disagree.
+- Jargon or acronyms invented during the conversation leaking into the playback or the decision log. If the developer types `/wait-what`, re-pitch with the missing premise.

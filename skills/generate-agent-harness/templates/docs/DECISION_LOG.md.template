@@ -1,0 +1,31 @@
+# Decision log — {{PROJECT_NAME}}
+
+> How each design decision was arrived at, written for a teammate who was not in the conversation.
+> **Append-only.** Never edit or delete a past entry. To change a decision, append a new entry that names the one it supersedes.
+> The outcome also lives where it applies (`docs/PROJECT_SPEC.md`, `docs/ARCHITECTURE.md`, `docs/architecture-rules.md`, or `feature_list.json` → `design.decision_refs`); this log holds the premise behind it.
+
+## How to write an entry
+
+The reader is someone who was not there. Write so they never need to ask "wait, what?":
+
+- **Lead with the premise:** the situation that forced the choice, what we knew, and which constraint mattered most.
+- **Plain English, short sentences.** One idea per sentence. No acronyms or shorthand invented during the conversation.
+- **Use the project's own nouns** from `docs/PROJECT_SPEC.md` and `docs/ARCHITECTURE.md`. If a new term is unavoidable, define it in the entry.
+- **The test:** a teammate who reads only this entry can explain why we chose this.
+
+Entry format:
+
+```markdown
+## D-NNN — <short title in project terms>
+
+- **Date:** <YYYY-MM-DD>
+- **Scope:** product | architecture | feature F-NNN
+- **Premise:** <2-4 plain-English sentences: what forced this choice, what we knew, the constraint that mattered>
+- **Decision:** <one sentence>
+- **Supersedes:** <D-NNN, or "none">
+- **Recorded in:** <doc section or feature ID where the outcome lives>
+```
+
+## Entries
+
+_No entries yet. The `design-consensus` skill appends one for each agreed decision._

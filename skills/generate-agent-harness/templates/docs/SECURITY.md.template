@@ -1,0 +1,54 @@
+# Security Model — {{PROJECT_NAME}}
+
+> Reviewed and enforced by the `security-reviewer` subagent and `scripts/security.sh`.
+> This is a working threat model, not a checkbox. Keep it current with the architecture.
+
+**Last updated:** {{CURRENT_DATE}}
+
+## Assets
+
+What is worth protecting — data, credentials, availability, integrity, reputation.
+
+| Asset | Sensitivity | Where it lives |
+|-------|-------------|----------------|
+| <e.g. user records> | <PII / secret / public> | <store> |
+
+## Trust boundaries
+
+Where control changes hands (network edge, process boundary, third-party call, user input). Draw them explicitly.
+
+- <boundary> — <what crosses it, in which direction, validated how>
+
+## Threat scenarios
+
+| ID | Threat | Affected asset | Likelihood | Impact | Mitigation |
+|----|--------|----------------|-----------|--------|------------|
+| T-1 | <e.g. injection via X> | <asset> | <low/med/high> | <low/med/high> | <control> |
+
+## Controls
+
+- **Authentication:** <mechanism>
+- **Authorization:** <model — who can do what>
+- **Input validation & output encoding:** <where, how>
+- **Transport & storage encryption:** <what is encrypted>
+- **Logging & audit:** <what is recorded; what must never be logged>
+
+## Dependency policy
+
+- Source of truth for versions: <lockfile>.
+- Vulnerability scanning: `scripts/security.sh` runs <tool>. A failed/errored audit is **non-passing**, not skipped.
+- Policy for adding a dependency: <who approves, criteria>.
+
+## Secret handling
+
+- Secrets are provided via <env / secret manager>, never committed.
+- `.gitignore` covers secret files; `scripts/security.sh` scans for leaked secrets.
+- Rotation policy: <how / how often>.
+
+## Residual risks
+
+Risks explicitly accepted (not mitigated), with rationale and owner.
+
+| Risk | Why accepted | Owner |
+|------|--------------|-------|
+| <risk> | <rationale> | <who> |

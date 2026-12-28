@@ -1,0 +1,9 @@
+---
+name: wait-what
+description: The developer lost the thread. Re-pitch what was just said, or how a decision in {{PROJECT_NAME}} was reached, in plain English with the missing premise. Invoked only by the developer typing /wait-what.
+disable-model-invocation: true
+---
+
+Wait: the developer stopped following. Re-pitch that, going back as far as needed to reach what they missed, not only the last message.
+Lead with the premise they did not see, then the point. Use plain English and short sentences, and the project's own nouns from `docs/PROJECT_SPEC.md`, `docs/ARCHITECTURE.md`, and `docs/DECISION_LOG.md` instead of terms you invented.
+If it was a decision, re-pitch it from its `docs/DECISION_LOG.md` entry; if the entry itself did not land, append a superseding entry with the same decision and a clearer premise.

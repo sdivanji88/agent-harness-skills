@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# UI / end-to-end tests — HARD gate when UI is in scope.
+# Requires a browser driver (Playwright, Cypress, etc.) configured for this project.
+#
+# Render contract: {{UI_TEST_COMMAND}} is replaced at generation with the
+# project's validated UI test command (e.g. `npx playwright test`,
+# `npx cypress run --headless`, `npm run test:e2e`). If none can be resolved,
+# the generator MUST replace it with a guard that exits non-zero — an empty
+# command must never be reported as a pass.
+
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+echo "Running UI tests for {{PROJECT_NAME}}..."
+
+UI_TEST_COMMAND="{{UI_TEST_COMMAND}}"
+
+if [ -z "$UI_TEST_COMMAND" ] || [ "$UI_TEST_COMMAND" = "NOT_CONFIGURED" ]; then
+  echo "BLOCKER: no UI test command configured. UI tests that run nothing are not a pass." >&2
+  exit 2
+fi
+
+eval "$UI_TEST_COMMAND"
+
+echo "✓ UI tests passed"

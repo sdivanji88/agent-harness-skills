@@ -1,0 +1,38 @@
+{
+  "schema_version": 2,
+  "project": {
+    "name": "{{PROJECT_NAME}}",
+    "description": "{{PROJECT_INTENT}}"
+  },
+  "features": [
+    {
+      "id": "F-001",
+      "title": "Walking skeleton",
+      "description": "Smallest real input reaches a real output through the intended architecture.",
+      "priority": "required",
+      "dependencies": [],
+      "status": "todo",
+      "design": {
+        "status": "pending",
+        "risk": "light",
+        "summary": "",
+        "open_questions": [],
+        "decision_refs": []
+      },
+      "acceptance_criteria": [
+        {
+          "id": "AC-001",
+          "statement": "Running the entry point with a representative input produces the expected output.",
+          "status": "pending",
+          "evidence": []
+        }
+      ],
+      "verification": {
+        "commands": [],
+        "manual_checks": [],
+        "last_verified_at": null
+      },
+      "blocker": null
+    }
+  ]
+}

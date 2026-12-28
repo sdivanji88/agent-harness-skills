@@ -1,0 +1,14 @@
+{
+  "name": "agent-harness-skills",
+  "description": "Sughosh Divanji's agent skills",
+  "owner": {
+    "name": "Sughosh Divanji"
+  },
+  "plugins": [
+    {
+      "name": "generate-agent-harness",
+      "source": "./",
+      "description": "Scaffold a Claude Code agent harness and drive projects to evidence-verified completion, with a design-consensus interview before building"
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+# Product — {{PROJECT_NAME}}
+
+> Why this project exists, who it serves, and what's in/out of scope. Update when the user story or scope changes.
+
+## Intent
+
+{{PROJECT_INTENT}}
+
+## Primary user story
+
+{{USER_STORY}}
+
+## Jobs to be done
+
+{{TODO: list the concrete jobs users hire this product for. Each as "When ___, I want ___, so that ___".}}
+
+## Scope
+
+### In scope
+
+{{TODO: bullet list of capabilities this project is responsible for.}}
+
+### Out of scope
+
+{{TODO: bullet list of things this project deliberately does NOT do. This is often more important than the in-scope list — it prevents scope creep.}}
+
+## Success metrics
+
+How we'd know this is working in production:
+
+- **Adoption:** {{TODO}}
+- **Engagement:** {{TODO}}
+- **Reliability:** {{TODO}}
+- **Performance:** see [RELIABILITY.md](RELIABILITY.md)
+
+## Feature inventory
+
+The canonical list of features lives in [feature_list.json](../feature_list.json). Each feature has a `status` (`pass` / `partial` / `todo` / `fail`) and concrete `evidence`. Keep that file in sync with reality.
+
+## Roadmap
+
+{{TODO: ordered list of what's next, with rough sequencing. Don't overcommit — capture what's clearly the next step or two.}}
+
+## Non-users / anti-personas
+
+{{TODO: who is this NOT for? Clarifying this helps avoid feature drift to satisfy people outside the target audience.}}

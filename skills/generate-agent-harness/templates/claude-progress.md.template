@@ -1,0 +1,24 @@
+# claude-progress.md -- Session Log
+
+> Append a new session entry at the end of every session. Never overwrite previous entries — this is an append-only log.
+
+## {{PROJECT_NAME}}
+
+### Session 1 -- {{CURRENT_DATE}}
+
+**Duration**: {{TODO: approximate duration}}
+**Goal**: {{TODO: one-line goal for this session}}
+
+**What was done**:
+{{TODO: bullet list of accomplishments — features built, bugs fixed, infrastructure added. Be specific about files and modules.}}
+
+**Decisions**:
+{{TODO: list the D-NNN entries appended to docs/DECISION_LOG.md this session, one line each. The reasoning lives in the decision log, not here. "None" is fine.}}
+
+**Issues**:
+{{TODO: any blockers, bugs, or unexpected problems. "None" is fine.}}
+
+**Benchmark Results** (if applicable):
+{{TODO: paste benchmark output or key metrics. Include comparison to prior session if available.}}
+
+**Next session**: {{TODO: one-line orientation for what comes next.}}

@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# Code review — SOFT gate. Writes a markdown report to .claude-review.md.
+# Always exits 0; humans/agents are expected to read the report.
+# Reviews the working-tree diff against the CORRECT base (merge-base with the
+# default branch), not silently HEAD~1. Override with REVIEW_BASE.
+
+set -uo pipefail
+
+cd "$(dirname "$0")/.."
+
+REPORT_FILE=".claude-review.md"
+
+if ! git rev-parse --git-dir > /dev/null 2>&1; then
+  echo "Not a git repo — skipping code review."
+  exit 0
+fi
+
+default_branch() {
+  # Not bound to the pipe: `... | sed || echo main` never fires the fallback
+  # (sed exits 0). Capture, strip prefix, then default.
+  local ref
+  ref=$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null || true)
+  ref=${ref#origin/}
+  echo "${ref:-main}"
+}
+# Resolve the base to a single real commit sha, or empty if none exists.
+review_base() {
+  local candidate db mb
+  if [ -n "${REVIEW_BASE:-}" ]; then
+    candidate="$REVIEW_BASE"
+  else
+    db=$(default_branch)
+    mb=$(git merge-base HEAD "origin/$db" 2>/dev/null || git merge-base HEAD "$db" 2>/dev/null || true)
+    if [ -n "$mb" ]; then candidate="$mb"; else candidate="HEAD~1"; fi
+  fi
+  git rev-parse --verify --quiet "${candidate}^{commit}" 2>/dev/null || true
+}
+
+BASE=$(review_base)
+if [ -z "$BASE" ]; then
+  # No base commit to diff against (e.g. first commit / detached HEAD with no
+  # parent). Say so explicitly — this is "not reviewed", not "reviewed clean".
+  echo "⚠ Code review NOT RUN: no base commit to diff against. Set REVIEW_BASE to a commit to review."
+  exit 0
+fi
+echo "Running code review against base: $BASE ..."
+
+# Working-tree diff vs the base captures committed + uncommitted changes.
+DIFF_CONTENT=$(git diff "$BASE" 2>/dev/null || echo "")
+if [ -z "$DIFF_CONTENT" ]; then
+  echo "No changes vs $BASE — nothing to review."
+  exit 0
+fi
+
+if command -v claude > /dev/null 2>&1; then
+  PROMPT_FILE=$(mktemp "${TMPDIR:-/tmp}/code-review.XXXXXX")
+  # Write the prompt directly to the file (avoid a here-doc inside $(...),
+  # which trips bash 3.2's parser when the body contains apostrophes).
+  cat > "$PROMPT_FILE" <<'EOF'
+You are reviewing a code diff for correctness, clarity, and adherence to the architecture rules in docs/architecture-rules.md.
+
+Output a markdown report with these sections:
+
+## Summary
+One-paragraph overall assessment.
+
+## Findings
+For each finding: severity (high/medium/low), file:line, what's wrong, suggested fix.
+
+## Architecture rule violations
+Specifically flag violations of: deep modules, information hiding, defining errors out of existence, pulling complexity downward, naming/commenting.
+
+Only flag things you are confident about. Empty sections are fine.
+
+The diff:
+EOF
+  printf '%s\n' "$DIFF_CONTENT" >> "$PROMPT_FILE"
+  claude -p "$(cat "$PROMPT_FILE")" > "$REPORT_FILE" 2>&1 || {
+    echo "⚠ claude -p failed; writing placeholder report."
+    { echo "# Code review (placeholder)"; echo "claude CLI invocation failed. Review the diff manually."; } > "$REPORT_FILE"
+  }
+  rm -f "$PROMPT_FILE"
+else
+  { echo "# Code review (placeholder)"; echo "claude CLI not found in PATH — install it to enable LLM-driven code review."; } > "$REPORT_FILE"
+fi
+
+echo "✓ Code review report written to $REPORT_FILE (soft gate — not blocking)"
+exit 0

@@ -1,0 +1,4 @@
+.image_cache/
+ocr_debug.log
+__pycache__/
+.github/ci/node_modules/

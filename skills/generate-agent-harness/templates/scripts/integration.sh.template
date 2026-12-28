@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Integration tests — HARD gate. Non-zero exit fails the feature's Definition of Done.
+#
+# Render contract: {{INTEGRATION_COMMAND}} is replaced at generation with a
+# validated integration-test command. If this project genuinely has no
+# integration layer, the generator must set the command to the literal
+# "NOT_APPLICABLE" (which passes with a clear message) — NOT leave it blank,
+# and NOT invent a command. "No tests ran" is otherwise never a pass.
+
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+echo "Running integration tests for {{PROJECT_NAME}}..."
+
+INTEGRATION_COMMAND="{{INTEGRATION_COMMAND}}"
+
+if [ "$INTEGRATION_COMMAND" = "NOT_APPLICABLE" ]; then
+  echo "✓ Integration tests: not applicable for this project (declared at generation)."
+  exit 0
+fi
+if [ -z "$INTEGRATION_COMMAND" ] || [ "$INTEGRATION_COMMAND" = "NOT_CONFIGURED" ]; then
+  echo "BLOCKER: no integration-test command configured and not declared N/A. Not a pass." >&2
+  exit 2
+fi
+
+eval "$INTEGRATION_COMMAND"
+
+echo "✓ Integration tests passed (exit 0)"

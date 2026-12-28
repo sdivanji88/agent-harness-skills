@@ -1,0 +1,143 @@
+# {{PROJECT_NAME}}
+
+## Intent
+
+{{PROJECT_INTENT}}
+
+**User story:** {{USER_STORY}}
+
+See [docs/PROJECT_SPEC.md](docs/PROJECT_SPEC.md) for the full specification and acceptance criteria, and [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) for the dependency-ordered plan.
+
+## Services
+
+{{SERVICES_LIST}}
+
+## Dependencies
+
+{{DEPENDENCIES}}
+
+## Commands (exact, validated — do not guess)
+
+Install is **setup, not a build** — these stay distinct. Each was discovered or explicitly selected and validated before being written here.
+
+```bash
+# Install / setup (not a build)
+{{INSTALL_COMMAND}}
+
+# Build
+{{BUILD_COMMAND}}
+
+# Unit tests
+{{TEST_COMMAND}}
+
+# Integration tests
+{{INTEGRATION_COMMAND}}
+
+# Smoke test (real entry point)
+{{SMOKE_COMMAND}}
+
+# Security checks
+{{SECURITY_COMMAND}}
+
+# Run locally
+{{RUN_COMMAND}}
+```
+
+UI/e2e (if applicable): `bash scripts/ui-test.sh` → `{{UI_TEST_COMMAND}}`.
+
+## Key files
+
+{{KEY_FILES}}
+
+## Gotchas
+
+{{GOTCHAS}}
+
+## How Claude should work on this project
+
+**Design before build.** Act as a teammate: for any **non-trivial change** (beyond a typo, one-line fix, or trivial rename), first run the `design-consensus` skill (`.claude/skills/design-consensus/`). Brainstorm with the developer, with role personas raising concerns and divergent options for big decisions. Proceed only after the developer explicitly agrees to the played-back design. Unresolved disagreement becomes an open question or blocker, never your call. Log how each decision was reached in [docs/DECISION_LOG.md](docs/DECISION_LOG.md) (append-only, premise first, plain English). When the developer types `/wait-what`, re-pitch with the premise they missed.
+
+Then dispatch the orchestrator:
+
+```
+Agent(subagent_type="orchestrator", prompt="<the task or feature ID>")
+```
+
+The orchestrator owns the feature state machine and routes `architect → (designer) → developer → tester → code-reviewer → security-reviewer`, redispatching failed work with exact failure evidence until the feature is verified or definitively blocked. It refuses to start a feature whose `design.status` is not `agreed` and returns `awaiting_design_agreement`; resume the `design-consensus` skill with what it returns. Subagents live in `.claude/agents/`. For trivial changes, edit directly.
+
+## Feature lifecycle
+
+Feature state lives in [feature_list.json](feature_list.json) (the single source of truth). Allowed transitions:
+
+```text
+todo -> in_progress -> implemented -> verifying -> verified
+in_progress|implemented|verifying -> blocked -> in_progress
+todo|blocked -> deferred
+```
+
+- A feature leaves `todo` only when its `design.status` is `agreed` (recorded by the `design-consensus` skill from the developer's explicit approval).
+- **Never** mark a feature `verified` at implementation time. `verified` requires every acceptance criterion to have concrete, rerun evidence.
+- On any failed check, redispatch the developer with the exact failure evidence (command, exit code, output), then retest. No arbitrary retry limit; stop for a definitive blocker, an ambiguous user choice, an unsafe external action, or success. If the same criterion fails with identical evidence twice, escalate as `blocked`.
+
+## Evidence rules (non-negotiable)
+
+- "The command did not run" is **never** a pass. A skipped hard check is `blocked`/`not_run`.
+- A zero exit code counts only if the intended check actually executed. Inspection proves existence, not correctness.
+- An acceptance criterion may be `pass` only with a matching evidence object (a `command` with exit 0, or a `manual` check with an observed outcome). Full rules: the harness's evidence reference.
+
+## Definition of Done
+
+A feature is done (`verified`) when **all** hold:
+
+1. **Hard gates pass** (ran, exit 0): `scripts/test.sh`, `scripts/integration.sh`, `scripts/smoke.sh`, `scripts/architecture-review.sh`, and `scripts/security.sh` where the change warrants it (`scripts/ui-test.sh` if UI). A skipped or crashed hard gate is **not** a pass.
+2. **Lint clean:** `scripts/lint.sh` exits 0 — it reports the linter's real exit status (errors block). Genuine warnings may be waived with `LINT_WARN_ONLY=1`, recorded as a deliberate choice. **Advisory review:** `scripts/code-review.sh` produced a report that was read (always exits 0; findings triaged).
+3. **`scripts/validate-harness.sh` passes** (harness stays internally consistent).
+4. Each acceptance criterion in `feature_list.json` has matching evidence; feature status is `verified`.
+5. Structured logging present at service boundaries and failure paths.
+6. `docs/` updated: PROJECT_SPEC (requirements), ARCHITECTURE (structure), RELIABILITY (perf), SECURITY (trust boundaries) — whichever changed.
+7. `session-handoff.md` and `claude-progress.md` updated; `clean-state-checklist.md` passes.
+
+**Completion:** all required features are `verified`, `blocked`, or `deferred`, and `docs/COMPLETION_REPORT.md` reflects real gate evidence (distinguishing passed/failed/skipped/blocked). **Blocker:** a feature that cannot reach `verified` without an external decision, credential, or action — recorded in `feature_list.json.blocker` with remediation, never silently dropped or marked passing.
+
+## Tracker ownership (single source of truth — do not duplicate)
+
+| Concern | Owner |
+|---------|-------|
+| Feature state, acceptance criteria, evidence | [feature_list.json](feature_list.json) |
+| Product requirements + acceptance criteria | [docs/PROJECT_SPEC.md](docs/PROJECT_SPEC.md) |
+| How design decisions were reached (append-only) | [docs/DECISION_LOG.md](docs/DECISION_LOG.md) |
+| Narrative plan + dependency order | [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) |
+| Security model | [docs/SECURITY.md](docs/SECURITY.md) |
+| Final human-readable evidence summary | [docs/COMPLETION_REPORT.md](docs/COMPLETION_REPORT.md) |
+| Per-session narrative + next steps | [session-handoff.md](session-handoff.md) |
+| Append-only running log | [claude-progress.md](claude-progress.md) |
+
+Read `session-handoff.md` and `claude-progress.md` at the start of every session; update them before ending one.
+
+## Architecture rules (summary)
+
+Complexity-management principles (Ousterhout-style). Full rules in [docs/architecture-rules.md](docs/architecture-rules.md):
+
+1. **Deep modules over shallow** — simple interface, powerful implementation.
+2. **Hide information, don't leak it** — a single conceptual change shouldn't touch many modules.
+3. **Pull complexity downward** — one module slightly more complex beats ten callers handling it.
+4. **Define errors out of existence** — redefine the operation rather than throw for every edge case.
+5. **Comment the why, not the what.**
+
+## Clean state
+
+Before merging, run through [clean-state-checklist.md](clean-state-checklist.md): build, architecture, runtime, logging, data integrity, security, performance, repository, and scripts — each tailored to this project.
+
+## Documentation map
+
+- [docs/PROJECT_SPEC.md](docs/PROJECT_SPEC.md) — requirements, acceptance criteria, open questions
+- [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) — slices, dependency order, required checks
+- [docs/DECISION_LOG.md](docs/DECISION_LOG.md) — premise behind each agreed design decision
+- [docs/SECURITY.md](docs/SECURITY.md) — assets, trust boundaries, threats, controls
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/PRODUCT.md](docs/PRODUCT.md) · [docs/RELIABILITY.md](docs/RELIABILITY.md) · [docs/architecture-rules.md](docs/architecture-rules.md)
+- [docs/COMPLETION_REPORT.md](docs/COMPLETION_REPORT.md) — final evidence summary (generated at Phase 8)
+
+## Tech stack & deployment
+
+**Stack:** {{TECH_STACK}} · **Deployment:** {{DEPLOYMENT}}
+**Performance targets:** {{PERFORMANCE_TARGETS}} · **Scale targets:** {{SCALE_TARGETS}}

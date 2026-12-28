@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Lint / type-check — reports problems and PRESERVES the tool's real exit status.
+# Unlike a pure "always exit 0" soft gate, this does not lie about the result:
+# the linter's exit code propagates so callers can decide. Warnings-only runs
+# can be made non-blocking by setting LINT_WARN_ONLY=1.
+#
+# Render contract: {{LINT_COMMAND}} is replaced at generation with a validated
+# lint/type-check command.
+
+set -uo pipefail
+
+cd "$(dirname "$0")/.."
+
+REPORT_FILE=".lint-report.txt"
+
+echo "Running lint for {{PROJECT_NAME}}..." | tee "$REPORT_FILE"
+
+LINT_COMMAND="{{LINT_COMMAND}}"
+if [ -z "$LINT_COMMAND" ] || [ "$LINT_COMMAND" = "NOT_CONFIGURED" ]; then
+  echo "BLOCKER: no lint command configured." | tee -a "$REPORT_FILE" >&2
+  exit 2
+fi
+
+eval "$LINT_COMMAND" 2>&1 | tee -a "$REPORT_FILE"
+LINT_EXIT=${PIPESTATUS[0]}
+
+if [ "$LINT_EXIT" -eq 0 ]; then
+  echo "✓ Lint clean" | tee -a "$REPORT_FILE"
+  exit 0
+fi
+
+echo "⚠ Lint reported issues (exit $LINT_EXIT). See $REPORT_FILE." | tee -a "$REPORT_FILE"
+if [ "${LINT_WARN_ONLY:-0}" = "1" ]; then
+  echo "  (LINT_WARN_ONLY=1 — treating as non-blocking, exiting 0)" | tee -a "$REPORT_FILE"
+  exit 0
+fi
+# Default: preserve the real exit status instead of masking it.
+exit "$LINT_EXIT"

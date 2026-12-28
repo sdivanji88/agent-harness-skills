@@ -1,0 +1,6 @@
+{
+  "schema_version": 1,
+  "generator_version": "{{GENERATOR_VERSION}}",
+  "generated_at": "{{CURRENT_DATE}}",
+  "files": {{MANAGED_FILES}}
+}

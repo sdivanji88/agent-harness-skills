@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Smoke test — HARD gate. Exercises the ACTUAL entry point end to end:
+# a real input must reach a real output through the intended architecture.
+# Non-zero exit fails the feature's Definition of Done.
+#
+# Render contract: {{SMOKE_COMMAND}} is replaced at generation with a
+# validated command that drives the real CLI/API/UI/library surface. If no
+# smoke command can be resolved, the generator MUST replace it with a guard
+# that exits non-zero (a blank command would falsely pass) — see below.
+
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+echo "Running smoke test for {{PROJECT_NAME}}..."
+
+SMOKE_COMMAND="{{SMOKE_COMMAND}}"
+
+if [ -z "$SMOKE_COMMAND" ] || [ "$SMOKE_COMMAND" = "NOT_CONFIGURED" ]; then
+  echo "BLOCKER: no smoke command configured. A smoke test that runs nothing is not a pass." >&2
+  exit 2
+fi
+
+# The command drives the real entry point (e.g. `echo '{"x":1}' | myapp process`).
+eval "$SMOKE_COMMAND"
+
+echo "✓ Smoke test passed (real input reached real output)"

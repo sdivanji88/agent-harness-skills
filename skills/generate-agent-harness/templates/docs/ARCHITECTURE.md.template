@@ -1,0 +1,72 @@
+# Architecture — {{PROJECT_NAME}}
+
+> System structure, modules, data flow, and design decisions. Update whenever module boundaries change.
+
+## System overview
+
+{{PROJECT_INTENT}}
+
+## High-level diagram
+
+{{TODO: Mermaid diagram or ASCII sketch showing top-level components and how they communicate. Invoke the `diagram` skill if helpful.}}
+
+```mermaid
+flowchart LR
+    A[User] --> B[{{TODO: entry point}}]
+    B --> C[{{TODO: service A}}]
+    B --> D[{{TODO: service B}}]
+    C --> E[(Datastore)]
+    D --> E
+```
+
+## Modules
+
+{{SERVICES_LIST}}
+
+For each module, document:
+- **Responsibility:** one-line statement of what it owns.
+- **Interface:** the narrow surface other modules use to interact with it.
+- **Hidden:** what the module deliberately keeps private (data structures, algorithms, external integrations).
+- **Why deep:** what complexity this module absorbs so callers don't have to.
+
+## Data flow
+
+{{TODO: trace the canonical request/operation end-to-end. Who calls what, in what order, with what payloads. This is the single source of truth for the "happy path".}}
+
+## Persistence model
+
+{{TODO: schemas, key entities, relationships. If using a database, ER diagram. If file-based, directory layout. Document migration strategy.}}
+
+## External dependencies
+
+{{DEPENDENCIES}}
+
+For each, document **why** this dependency exists and **what would have to change** if it were removed.
+
+## Design decisions (ADRs)
+
+Record significant decisions inline here or as separate files in `docs/decisions/`. Each entry:
+
+- **Decision:** what was decided
+- **Context:** what forced the decision
+- **Alternatives considered:** what else was on the table
+- **Trade-offs accepted:** what we gave up
+
+### Initial decisions
+
+{{TODO: capture any architectural decisions already made (tech stack choice, deployment model, etc).}}
+
+## Open architectural questions
+
+{{TODO: list unresolved questions about the architecture. These should be either answered before they cause information leaks, or explicitly accepted as known unknowns.}}
+
+## How this doc stays accurate
+
+Update this doc as part of the Definition of Done whenever:
+- A new module is added or removed
+- A module's interface changes
+- Data flow changes
+- A significant external dependency is added
+- A design decision is reversed or refined
+
+The `architect` subagent reads this file at the start of every non-trivial change.

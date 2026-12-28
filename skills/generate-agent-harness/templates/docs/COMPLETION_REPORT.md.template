@@ -1,0 +1,77 @@
+# Completion Report — {{PROJECT_NAME}}
+
+> Generated from `feature_list.json` at Phase 8. Distinguishes **passed / failed / skipped / blocked** — never reports a skipped or unrun check as a pass.
+> If any required work is blocked, this report states the project is **incomplete** and names the minimum action to continue.
+
+**Generated:** {{CURRENT_DATE}}
+**Overall status:** <complete | incomplete — N required features not verified>
+
+## Delivered scope
+
+- <feature> — verified
+
+## Deferred / not delivered scope
+
+- <feature> — deferred (reason) | blocked (reason + remediation)
+
+## Feature status
+
+| ID | Title | Status | Acceptance criteria (pass / total) |
+|----|-------|--------|-----------------------------------|
+| F-001 | <title> | verified | 2 / 2 |
+| F-00N | <title> | blocked | 0 / 3 |
+
+## Acceptance-criterion evidence
+
+For each verified criterion, the concrete evidence that proves it.
+
+| AC | Feature | Evidence type | Result | Reference |
+|----|---------|---------------|--------|-----------|
+| AC-001 | F-001 | command | exit 0 @ {{CURRENT_DATE}} | logs/f-001-test.txt |
+
+## Commands (exact, validated)
+
+```bash
+# Install (setup, not build)
+{{INSTALL_COMMAND}}
+# Build
+{{BUILD_COMMAND}}
+# Unit tests
+{{TEST_COMMAND}}
+# Integration tests
+{{INTEGRATION_COMMAND}}
+# Smoke test
+{{SMOKE_COMMAND}}
+# Security checks
+{{SECURITY_COMMAND}}
+# Run
+{{RUN_COMMAND}}
+```
+
+## Gate results
+
+| Gate | Command | Exit | Timestamp | Outcome |
+|------|---------|------|-----------|---------|
+| unit | `{{TEST_COMMAND}}` | 0 | {{CURRENT_DATE}} | pass |
+| security | `{{SECURITY_COMMAND}}` | — | — | not run (blocked: <reason>) |
+
+Outcome is one of: **pass** (ran, exit 0), **fail** (ran, non-zero), **skipped/not-run** (did not execute — never a pass), **blocked** (cannot run; remediation noted).
+
+## Known limitations & residual risks
+
+- <limitation>
+- Residual risks: see [SECURITY.md](SECURITY.md).
+
+## Deployment / release instructions
+
+<steps, or "not requested — no deployment performed">
+
+## Rollback instructions
+
+<how to revert a bad release>
+
+## External actions still requiring the user
+
+Actions this harness did **not** perform (deploy, publish, account creation, billing, production data mutation) and that the user must run explicitly.
+
+- <action>

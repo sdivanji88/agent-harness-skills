@@ -1,0 +1,41 @@
+# Implementation Plan — {{PROJECT_NAME}}
+
+> Dependency-ordered, executable plan. The narrative companion to `feature_list.json` (which holds machine-readable state). This file explains **order and reasoning**; `feature_list.json` holds status and evidence.
+
+**Last updated:** {{CURRENT_DATE}}
+
+## Walking skeleton
+
+The smallest end-to-end path that proves the architecture. Built first (Phase 5), before broad feature work.
+
+- **Path:** <real input> → <components touched> → <real output>.
+- **Proves:** <which architectural assumptions>.
+
+## Feature slices (dependency order)
+
+Thin, end-to-end vertical slices. Each has a stable ID matching `feature_list.json`, explicit acceptance criteria, and the checks required to verify it.
+
+| ID | Slice | Depends on | Acceptance criteria | Required checks |
+|----|-------|-----------|---------------------|-----------------|
+| F-001 | Walking skeleton | — | AC-001 | build, unit, smoke |
+| F-002 | <slice> | F-001 | AC-… | build, unit, integration, smoke, security |
+
+## Required checks per slice
+
+For each slice, define which of these apply and the exact (validated) command:
+
+- Build, unit, integration, smoke, UI, security, release.
+- A check with no runnable command is a planning gap — resolve before implementation.
+
+## External credentials & services
+
+Identify before implementation starts. Missing credentials/services become blockers, not silent skips.
+
+| Service / credential | Needed for | Who provides | Status |
+|----------------------|-----------|--------------|--------|
+| <e.g. DB URL> | F-002 | user | not yet provided |
+
+## Sequencing notes
+
+- What must be done in strict order and why.
+- Checkpoints: after the walking skeleton, and after every N verified features (N agreed at Phase 0).

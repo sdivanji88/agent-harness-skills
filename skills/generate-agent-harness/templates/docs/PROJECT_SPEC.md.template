@@ -1,0 +1,86 @@
+# Project Specification — {{PROJECT_NAME}}
+
+> The contract for what "done" means. Requirements and acceptance criteria, **not aspirations**.
+> Every uncertainty is an entry in "Open questions & assumptions" below — never a bare `{{TODO}}`.
+
+**Last updated:** {{CURRENT_DATE}}
+
+## 1. Problem & desired outcome
+
+{{PROJECT_INTENT}}
+
+## 2. Primary users & journeys
+
+{{USER_STORY}}
+
+- **Journey A:** <who> wants to <goal> → <steps> → <observable success>.
+
+## 3. Scope
+
+### In scope
+- <capability>
+
+### Explicit non-goals
+- <thing we are deliberately NOT doing, and why>
+
+## 4. Functional requirements
+
+| ID | Requirement | Feature (feature_list.json) |
+|----|-------------|-----------------------------|
+| FR-1 | <requirement> | F-001 |
+
+## 5. Acceptance criteria
+
+Observable success **and** failure behavior. These map to `acceptance_criteria[]` in `feature_list.json`.
+
+| ID | Given / When / Then | Success signal | Failure signal |
+|----|---------------------|----------------|----------------|
+| AC-001 | <condition> → <action> → <result> | <observable> | <observable> |
+
+## 6. Interfaces
+
+UI / API / CLI / events / files / library surface — describe each surface the project exposes.
+
+## 7. Data model, persistence, migrations, retention
+
+- Entities and relationships.
+- Storage engine and schema.
+- Migration strategy (forward + rollback).
+- Retention / deletion policy.
+
+## 8. Performance, scale, availability, resources
+
+- **Performance:** {{PERFORMANCE_TARGETS}}
+- **Scale:** {{SCALE_TARGETS}}
+- Availability target, resource ceilings.
+
+## 9. Security, privacy, compliance, trust boundaries
+
+Summary here; full model in [SECURITY.md](SECURITY.md).
+
+## 10. Accessibility & supported environments
+
+- Accessibility target (e.g. WCAG 2.1 AA) for user interfaces.
+- Supported OS / browsers / runtimes.
+
+## 11. Technology constraints & permitted dependencies
+
+- **Stack:** {{TECH_STACK}}
+- Permitted / forbidden dependencies and why.
+
+## 12. Packaging, deployment, rollout, rollback
+
+- **Deployment:** {{DEPLOYMENT}}
+- Rollout and rollback expectations.
+
+---
+
+## Open questions & assumptions
+
+Structured record of everything not yet settled. Nothing here may be silently assumed into implementation.
+
+| Kind | Statement | Owner | Status |
+|------|-----------|-------|--------|
+| assumption | <what we are assuming absent confirmation> | <who> | unconfirmed |
+| open-question | <decision the user must make> | user | awaiting answer |
+| blocker | <what prevents progress> + remediation | <who> | open |

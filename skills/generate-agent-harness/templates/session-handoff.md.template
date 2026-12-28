@@ -1,0 +1,44 @@
+# Session Handoff — {{PROJECT_NAME}}
+
+> Read this at the start of every session. Update it before ending every session.
+
+**Last updated:** {{CURRENT_DATE}}
+
+---
+
+## What was accomplished
+
+{{TODO: bullet list of features, fixes, refactors completed this session}}
+
+## What remains
+
+{{TODO: bullet list of work still to do — ordered by priority. Reference feature_list.json IDs where applicable.}}
+
+## Blockers / decisions made
+
+{{TODO: list any blockers, open questions, or decisions made this session that future sessions need to know about.
+
+Format:
+- **Decision:** <what was decided> — **Why:** <reasoning> — **Trade-off:** <what we gave up>
+- **Blocker:** <what's blocked> — **Needs:** <what would unblock it>
+}}
+
+## Files modified
+
+{{TODO: list of paths touched this session, grouped by purpose. Example:
+
+**Feature: <name>**
+- src/foo.py — added <function>
+- tests/test_foo.py — added cases for <scenario>
+
+**Refactor: <name>**
+- src/bar.py — extracted <module>
+}}
+
+## Benchmark results (if applicable)
+
+{{TODO: paste output of `scripts/benchmark.sh` or equivalent. Include date. Compare to previous run if available.}}
+
+## Next session — start here
+
+{{TODO: one-paragraph orientation for the next session. What to read first, what to work on first, any gotchas to remember.}}

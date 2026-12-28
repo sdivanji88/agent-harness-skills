@@ -1,0 +1,270 @@
+{
+  "schema_version": 2,
+  "project": {
+    "name": "project-06",
+    "description": "Capstone: local document Q&A desktop app — import, index, grounded Q&A with citations, feedback, clean-state reset."
+  },
+  "features": [
+    {
+      "id": "F-001",
+      "title": "Window launch (walking skeleton)",
+      "description": "Electron app opens a secure BrowserWindow and renders the shell — a real launch reaches a real window through the intended main/preload/renderer split.",
+      "priority": "required",
+      "dependencies": [],
+      "status": "verified",
+      "design": {
+        "status": "agreed",
+        "risk": "escalated",
+        "summary": "Electron main/preload/renderer split with contextIsolation on and a typed preload bridge. Chosen over a single-process web app (needs local file access) and over Tauri (team is fluent in Node).",
+        "open_questions": [],
+        "decision_refs": ["D-001"]
+      },
+      "acceptance_criteria": [
+        {
+          "id": "AC-001",
+          "statement": "Launching the app opens a 1200x800 window with contextIsolation=true and nodeIntegration=false.",
+          "status": "pass",
+          "evidence": [
+            {
+              "type": "command",
+              "command": "npm run test -- window-launch.spec.ts",
+              "exit_code": 0,
+              "timestamp": "2026-07-24T14:02:00Z",
+              "output_ref": "logs/f-001-test.txt"
+            },
+            {
+              "type": "manual",
+              "steps": "npm run dev, observe window",
+              "observed": "Window opens at 1200x800; devtools shows contextIsolation on, nodeIntegration off.",
+              "timestamp": "2026-07-24T14:05:00Z"
+            }
+          ]
+        }
+      ],
+      "verification": {
+        "commands": ["npm run test -- window-launch.spec.ts", "bash scripts/smoke.sh"],
+        "manual_checks": ["Launch app, confirm window dimensions and secure webPreferences"],
+        "last_verified_at": "2026-07-24T14:05:00Z"
+      },
+      "blocker": null
+    },
+    {
+      "id": "F-002",
+      "title": "Document import",
+      "description": "Import .txt/.md files via a picker; documents appear in the list with metadata; oversized files are rejected.",
+      "priority": "required",
+      "dependencies": ["F-001"],
+      "status": "verified",
+      "design": {
+        "status": "agreed",
+        "risk": "escalated",
+        "summary": "Import runs in the main process via IPC; size is checked before reading so oversized files never load. Chosen over renderer-side reading (would widen the renderer's file access).",
+        "open_questions": ["Should .pdf import be planned as a follow-up feature?"],
+        "decision_refs": ["D-002"]
+      },
+      "acceptance_criteria": [
+        {
+          "id": "AC-002",
+          "statement": "Importing a 2KB .md file adds it to the list with correct name and size.",
+          "status": "pass",
+          "evidence": [
+            {
+              "type": "command",
+              "command": "npm run test -- document-import.spec.ts -t 'adds file'",
+              "exit_code": 0,
+              "timestamp": "2026-07-24T15:10:00Z",
+              "output_ref": "logs/f-002-test.txt"
+            }
+          ]
+        },
+        {
+          "id": "AC-003",
+          "statement": "Importing a file over the 10MB limit is rejected with a user-visible error and no partial state.",
+          "status": "pass",
+          "evidence": [
+            {
+              "type": "command",
+              "command": "npm run test -- document-import.spec.ts -t 'rejects oversized'",
+              "exit_code": 0,
+              "timestamp": "2026-07-24T15:12:00Z",
+              "output_ref": "logs/f-002-oversize.txt"
+            }
+          ]
+        }
+      ],
+      "verification": {
+        "commands": ["npm run test -- document-import.spec.ts"],
+        "manual_checks": [],
+        "last_verified_at": "2026-07-24T15:12:00Z"
+      },
+      "blocker": null
+    },
+    {
+      "id": "F-003",
+      "title": "Text indexing",
+      "description": "Split documents into ~500-char chunks at paragraph boundaries; track indexing status.",
+      "priority": "required",
+      "dependencies": ["F-002"],
+      "status": "implemented",
+      "design": {
+        "status": "agreed",
+        "risk": "light",
+        "summary": "Paragraph-boundary chunker as a pure function in the indexing module, ~500 chars, oversized paragraphs split at sentence boundaries; unit-tested with fixture documents.",
+        "open_questions": [],
+        "decision_refs": ["D-003"]
+      },
+      "acceptance_criteria": [
+        {
+          "id": "AC-004",
+          "statement": "A 3-paragraph document produces chunks that never split mid-paragraph.",
+          "status": "pending",
+          "evidence": []
+        }
+      ],
+      "verification": {
+        "commands": ["npm run test -- indexing.spec.ts"],
+        "manual_checks": [],
+        "last_verified_at": null
+      },
+      "blocker": null
+    },
+    {
+      "id": "F-004",
+      "title": "Grounded Q&A with citations",
+      "description": "Answer questions from indexed chunks with citations and a confidence score.",
+      "priority": "required",
+      "dependencies": ["F-003"],
+      "status": "verifying",
+      "design": {
+        "status": "agreed",
+        "risk": "escalated",
+        "summary": "Keyword (BM25) retrieval over chunks, answer only from top-k with citations, confidence from retrieval score. Chosen over embeddings for v1 (no model download, deterministic tests); embeddings deferred to F-007.",
+        "open_questions": [],
+        "decision_refs": ["D-004"]
+      },
+      "acceptance_criteria": [
+        {
+          "id": "AC-005",
+          "statement": "A question answerable from the corpus returns an answer with >=1 citation and confidence >= 0.8.",
+          "status": "pass",
+          "evidence": [
+            {
+              "type": "command",
+              "command": "npm run test -- qa.spec.ts -t 'answers with citation'",
+              "exit_code": 0,
+              "timestamp": "2026-07-24T16:40:00Z",
+              "output_ref": "logs/f-004-cite.txt"
+            }
+          ]
+        },
+        {
+          "id": "AC-006",
+          "statement": "A question with no supporting chunk returns a low-confidence answer (< 0.4) and no fabricated citation.",
+          "status": "fail",
+          "evidence": [
+            {
+              "type": "command",
+              "command": "npm run test -- qa.spec.ts -t 'no support'",
+              "exit_code": 1,
+              "timestamp": "2026-07-24T16:41:00Z",
+              "output_ref": "logs/f-004-nosupport.txt"
+            }
+          ]
+        }
+      ],
+      "verification": {
+        "commands": ["npm run test -- qa.spec.ts"],
+        "manual_checks": ["Ask an off-topic question, confirm no fabricated citation"],
+        "last_verified_at": "2026-07-24T16:41:00Z"
+      },
+      "blocker": null
+    },
+    {
+      "id": "F-005",
+      "title": "Feedback collection",
+      "description": "Thumbs up/down on answers, persisted for later review.",
+      "priority": "required",
+      "dependencies": ["F-004"],
+      "status": "blocked",
+      "design": {
+        "status": "agreed",
+        "risk": "escalated",
+        "summary": "Thumbs up/down UI on each answer, written through a FeedbackStore interface so the storage backend can be chosen independently. Agreed to start the UI while storage stays open.",
+        "open_questions": ["Store feedback locally only, or sync to a backend? Architect lenses split: local SQLite (simplest) vs backend endpoint (enables aggregate review). Developer has not decided; persistence is blocked on it."],
+        "decision_refs": ["D-005"]
+      },
+      "acceptance_criteria": [
+        {
+          "id": "AC-007",
+          "statement": "Submitting feedback persists it and it survives an app restart.",
+          "status": "blocked",
+          "evidence": []
+        }
+      ],
+      "verification": {
+        "commands": ["npm run test -- feedback.spec.ts"],
+        "manual_checks": [],
+        "last_verified_at": null
+      },
+      "blocker": "Product decision needed: should feedback be stored locally only, or synced to a backend? No backend endpoint or privacy policy provided. Remediation: confirm storage model with the user before implementing persistence."
+    },
+    {
+      "id": "F-006",
+      "title": "Clean-state reset",
+      "description": "Reset all data (documents, chunks, Q&A history, feedback) to a clean slate with confirmation.",
+      "priority": "required",
+      "dependencies": ["F-002"],
+      "status": "todo",
+      "design": {
+        "status": "pending",
+        "risk": "light",
+        "summary": "",
+        "open_questions": [],
+        "decision_refs": []
+      },
+      "acceptance_criteria": [
+        {
+          "id": "AC-008",
+          "statement": "After reset, the document list is empty and the data directory contains no residual files.",
+          "status": "pending",
+          "evidence": []
+        }
+      ],
+      "verification": {
+        "commands": ["npm run test -- reset.spec.ts", "bash scripts/smoke.sh"],
+        "manual_checks": [],
+        "last_verified_at": null
+      },
+      "blocker": null
+    },
+    {
+      "id": "F-007",
+      "title": "Semantic (embedding) search",
+      "description": "Replace keyword retrieval with embedding-based semantic search.",
+      "priority": "optional",
+      "dependencies": ["F-004"],
+      "status": "deferred",
+      "design": {
+        "status": "pending",
+        "risk": "escalated",
+        "summary": "",
+        "open_questions": [],
+        "decision_refs": []
+      },
+      "acceptance_criteria": [
+        {
+          "id": "AC-009",
+          "statement": "Semantically related questions retrieve relevant chunks even without keyword overlap.",
+          "status": "pending",
+          "evidence": []
+        }
+      ],
+      "verification": {
+        "commands": [],
+        "manual_checks": [],
+        "last_verified_at": null
+      },
+      "blocker": null
+    }
+  ]
+}
