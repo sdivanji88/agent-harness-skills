@@ -38,7 +38,11 @@ and file names or counts before inspecting content.
 2. **Files that ship.** Compare tracked and packaged files against ignore rules.
    Inspect logs, caches, databases, exports, environment files, agent state and
    internal plans. Keep intentional examples, templates and contributor guidance.
-   For suspect paths check `git log --all --format=%h -- path` even if deleted.
+   Inventory historical filenames across proposed refs before choosing suspect
+   paths. For all local refs, `git log --all --full-history -m --no-renames --name-only --format= -z`
+   includes deleted names and both sides of renames. Filter the NUL-separated
+   results locally and deduplicate before reporting safe names. Trace candidates
+   with `git log --all --format=%h -- path`. Mark incomplete coverage unverified.
    Ignoring a file leaves tracked and historical copies intact.
 3. **Rights and licensing.** Compare the owner's intended terms with the license,
    README, package manifests and bundled assets or datasets. Flag uncertain
