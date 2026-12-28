@@ -2,9 +2,15 @@
 
 Agent skills by Sughosh Divanji, packaged as a versioned plugin that Claude Code, Cursor, and any agent supported by the [skills CLI](https://github.com/vercel-labs/skills) can install and update.
 
-| Plugin | What it does |
+| Skill | What it does |
 |--------|--------------|
 | [`generate-agent-harness`](skills/generate-agent-harness/SKILL.md) | Scaffolds a Claude Code agent harness and can drive a project to an evidence-verified deliverable. In greenfield and brownfield runs it brainstorms product and architecture with you like a teammate and builds only after you agree on the design. |
+| [`public-repo-checklist`](skills/public-repo-checklist/SKILL.md) | Reviews source publication risks, reports blockers and verifies approved local fixes. Works without a generated harness. |
+
+Both skills ship in the `generate-agent-harness` plugin. In Codex, try
+`$public-repo-checklist Audit this repository before I make it public. Report only.`
+To address findings, specify which fixes to apply and ask for a new verdict.
+The skill leaves publication and changes to Git history to you.
 
 See the [changelog](CHANGELOG.md) for version details.
 

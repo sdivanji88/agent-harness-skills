@@ -8,7 +8,7 @@
     {
       "name": "generate-agent-harness",
       "source": "./",
-      "description": "Scaffold a Claude Code agent harness and drive projects to evidence-verified completion, with a design-consensus interview before building"
+      "description": "Scaffold a Claude Code agent harness with design consensus and verification, or review a repository for public release and verify approved local fixes."
     }
   ]
 }
