@@ -1,7 +1,7 @@
 {
   "name": "generate-agent-harness",
-  "description": "Scaffold a complete Claude Code agent harness — CLAUDE.md, role-based subagents, a design-consensus skill that brainstorms with the developer before building, validation scripts, docs, session-handoff, and clean-state checklist",
-  "version": "1.1.0",
+  "description": "Scaffold a Claude Code agent harness with design consensus and verification, or review a repository for public release and verify approved local fixes.",
+  "version": "1.2.0",
   "author": {
     "name": "Sughosh Divanji"
   },
