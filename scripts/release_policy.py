@@ -58,17 +58,20 @@ def notes_for(tag, target):
     # Export only data blobs, never a tagged script or symlink. Run the main
     # version checker against these files, even when recovering an older tag.
     with tempfile.TemporaryDirectory() as directory:
-        files = [version.CHANGELOG, version.CLAUDE_MANIFEST, version.CURSOR_MANIFEST, version.SKILL_MD]
+        legacy = version.manifest_at(target) != version.CLAUDE_MANIFEST
+        manifests = version.MANIFESTS[:2] if legacy else version.MANIFESTS
+        files = [version.CHANGELOG, *manifests, version.SKILL_MD]
         for name in files:
             dest = Path(directory, name)
             dest.parent.mkdir(parents=True, exist_ok=True)
-            dest.write_text(git("cat-file", "blob", f"{target}:{name}") + "\n",
+            source = name.removeprefix(version.HARNESS) if legacy else name
+            dest.write_text(git("cat-file", "blob", f"{target}:{source}") + "\n",
                             encoding="utf-8")
         root = version.ROOT
         try:
             version.ROOT = directory
             require("v" + version.current() == tag, "Manifest disagrees with tag")
-            require(version.cmd_check(None) == 0, "Inconsistent target versions")
+            require(version.cmd_check(None, legacy=legacy) == 0, "Inconsistent target versions")
             notes = version.changelog_section(tag[1:])
             require(notes, "Missing or empty release notes")
             return notes
@@ -102,7 +105,7 @@ def run(event, ref, sha, tag, expected=None):
     require(manual or exists or target == sha, "Unpublished tag conflicts with push")
     plan = {"tag": tag, "target": target, "oid": oid, "skip": str(exists).lower()}
     if exists:
-        manifest = json.loads(git("cat-file", "blob", f"{target}:{version.CLAUDE_MANIFEST}"))
+        manifest = json.loads(git("cat-file", "blob", f"{target}:{version.manifest_at(target)}"))
         require(manifest["version"] == tag[1:], "Published tag disagrees with manifest")
     check_remote(tag, oid)
     if exists:

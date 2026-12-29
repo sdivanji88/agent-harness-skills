@@ -2,7 +2,7 @@
 name: generate-agent-harness
 description: Drive a project from idea or existing repo to a complete, evidence-verified deliverable — or just scaffold the Claude Code harness. Complete-project mode brainstorms product and architecture with the developer like a teammate (role personas, divergent options, adaptive questions) until an explicitly agreed design exists, plans dependency-ordered feature slices, discovers and validates real toolchain commands, builds a walking skeleton, then implements and verifies each feature through a repair/retest loop with structured evidence. Harness-only mode renders CLAUDE.md, role-based subagents, validation scripts, docs/, and trackers without building. Use when starting a new project, onboarding Claude to an existing codebase, resuming incomplete work, refreshing a stale harness, or when asked to build a project end to end.
 metadata:
-  version: "1.2.0"
+  version: "2.0.0"
 allowed-tools:
   - Read
   - Write

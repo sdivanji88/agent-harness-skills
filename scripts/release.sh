@@ -13,7 +13,7 @@ if [ $# -ne 1 ]; then
   exit 2
 fi
 
-if [ -n "$(git status --porcelain -- .claude-plugin .cursor-plugin CHANGELOG.md skills/generate-agent-harness/SKILL.md)" ]; then
+if [ -n "$(git status --porcelain -- plugins CHANGELOG.md)" ]; then
   echo "✗ commit or stash changes to the version files first" >&2
   exit 1
 fi
@@ -21,10 +21,10 @@ fi
 python3 scripts/version.py bump "$1"
 version="$(python3 scripts/version.py current)"
 
-bash skills/generate-agent-harness/tests/run.sh
+bash plugins/generate-agent-harness/skills/generate-agent-harness/tests/run.sh
 python3 scripts/version.py check
 
-git add .claude-plugin/plugin.json .cursor-plugin/plugin.json CHANGELOG.md skills/generate-agent-harness/SKILL.md
+git add plugins/*/.{claude,cursor}-plugin/plugin.json CHANGELOG.md plugins/generate-agent-harness/skills/generate-agent-harness/SKILL.md
 git commit -m "chore(release): v${version}"
 
 echo ""

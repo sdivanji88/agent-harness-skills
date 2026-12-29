@@ -35,7 +35,7 @@ jobs:
           python-version: "3.13.18"
 
       - name: Skill tests
-        run: bash skills/generate-agent-harness/tests/run.sh
+        run: bash plugins/generate-agent-harness/skills/generate-agent-harness/tests/run.sh
 
       - name: Release policy tests
         run: python3 -m unittest discover -s tests
@@ -57,4 +57,8 @@ jobs:
         run: npm ci --prefix .github/ci --no-audit --no-fund
 
       - name: Validate Claude Code plugin and marketplace
-        run: .github/ci/node_modules/.bin/claude plugin validate --strict .
+        run: |
+          .github/ci/node_modules/.bin/claude plugin validate --strict .
+          for plugin in plugins/*; do
+            .github/ci/node_modules/.bin/claude plugin validate --strict "$plugin"
+          done

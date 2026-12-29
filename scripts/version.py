@@ -1,12 +1,7 @@
 #!/usr/bin/env python3
 """Single tool for the plugin version. Python 3 stdlib only.
 
-The source of truth is `.claude-plugin/plugin.json` -> `version`. Every other
-place that carries the version must match it:
-
-  .cursor-plugin/plugin.json                    -> version
-  skills/generate-agent-harness/SKILL.md        -> frontmatter metadata.version
-  CHANGELOG.md                                  -> a "## [X.Y.Z] - YYYY-MM-DD" section
+Both plugins share a release version with the harness skill and changelog.
 
 Commands:
   current                 print the current version
@@ -29,12 +24,16 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CLAUDE_MANIFEST = ".claude-plugin/plugin.json"
-CURSOR_MANIFEST = ".cursor-plugin/plugin.json"
-SKILL_MD = "skills/generate-agent-harness/SKILL.md"
+HARNESS = "plugins/generate-agent-harness/"
+CHECKLIST = "plugins/public-repo-checklist/"
+CLAUDE_MANIFEST = HARNESS + ".claude-plugin/plugin.json"
+CURSOR_MANIFEST = HARNESS + ".cursor-plugin/plugin.json"
+SKILL_MD = HARNESS + "skills/generate-agent-harness/SKILL.md"
 CHANGELOG = "CHANGELOG.md"
 # A change under these paths ships to users, so it needs a version bump.
-PLUGIN_PATHS = ("skills/", ".claude-plugin/", ".cursor-plugin/")
+MANIFESTS = (CLAUDE_MANIFEST, CURSOR_MANIFEST,
+             CHECKLIST + ".claude-plugin/plugin.json", CHECKLIST + ".cursor-plugin/plugin.json")
+PLUGIN_PATHS = ("plugins/", "skills/", ".claude-plugin/", ".cursor-plugin/")
 
 SEMVER_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
 # A CHANGELOG section ends at the next version heading or the link references.
@@ -96,9 +95,16 @@ def git(*args: str) -> str:
     return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=True).stdout
 
 
+def manifest_at(ref: str) -> str:
+    # Older releases shipped one plugin at the repository root.
+    if git("ls-tree", "--name-only", ref, "--", "plugins"):
+        return CLAUDE_MANIFEST
+    return ".claude-plugin/plugin.json"
+
+
 def version_at(ref: str) -> str | None:
     try:
-        return json.loads(git("show", f"{ref}:{CLAUDE_MANIFEST}")).get("version")
+        return json.loads(git("show", f"{ref}:{manifest_at(ref)}")).get("version")
     except (subprocess.CalledProcessError, json.JSONDecodeError):
         return None
 
@@ -112,11 +118,13 @@ def as_tuple(v: str) -> tuple[int, int, int]:
     return tuple(int(x) for x in SEMVER_RE.match(v).groups())  # type: ignore[union-attr]
 
 
-def cmd_check(base: str | None) -> int:
+def cmd_check(base: str | None, *, legacy: bool = False) -> int:
     v = current()
     problems = []
-    for label, found in ((CURSOR_MANIFEST, manifest_version(CURSOR_MANIFEST)),
-                         (f"{SKILL_MD} metadata.version", skill_version())):
+    manifests = MANIFESTS[:2] if legacy else MANIFESTS
+    versions = [(rel, manifest_version(rel)) for rel in manifests[1:]]
+    versions.append((f"{SKILL_MD} metadata.version", skill_version()))
+    for label, found in versions:
         if found != v:
             problems.append(f"{label} is {found!r}, expected {v!r} (from {CLAUDE_MANIFEST})")
     if changelog_section(v) is None:
@@ -165,7 +173,7 @@ def cmd_bump(target: str) -> int:
         log = log.rstrip("\n") + f"\n\n[Unreleased]: {COMPARE_URL}/v{new}...HEAD\n[{new}]: {COMPARE_URL}/v{old}...v{new}\n"
     write(CHANGELOG, log)
 
-    for rel in (CLAUDE_MANIFEST, CURSOR_MANIFEST):
+    for rel in MANIFESTS:
         text = read(rel)
         text, n = re.subn(r'("version":\s*")[^"]*(")', rf"\g<1>{new}\g<2>", text, count=1)
         if n != 1:

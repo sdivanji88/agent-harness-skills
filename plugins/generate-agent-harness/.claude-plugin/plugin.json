@@ -1,7 +1,7 @@
 {
   "name": "generate-agent-harness",
-  "description": "Scaffold a Claude Code agent harness with design consensus and verification, or review a repository for public release and verify approved local fixes.",
-  "version": "1.2.0",
+  "description": "Scaffold a Claude Code agent harness with design consensus, specialist agents and verification.",
+  "version": "2.0.0",
   "author": {
     "name": "Sughosh Divanji"
   },

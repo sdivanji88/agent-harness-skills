@@ -22,11 +22,11 @@ class ReleaseTests(unittest.TestCase):
         self.git("config", "user.name", "Test")
         self.git("config", "user.email", "test@example.invalid")
         self.git("config", "commit.gpgsign", "false")
-        for file in (".claude-plugin/plugin.json", ".cursor-plugin/plugin.json"):
+        for file in policy.version.MANIFESTS:
             path = Path(file)
-            path.parent.mkdir()
+            path.parent.mkdir(parents=True)
             path.write_text('{"version":"2.0.0"}')
-        skill = Path("skills/generate-agent-harness/SKILL.md")
+        skill = Path(policy.version.SKILL_MD)
         skill.parent.mkdir(parents=True)
         skill.write_text('---\nmetadata:\n  version: "2.0.0"\n---\n')
         Path("CHANGELOG.md").write_text("## [2.0.0]\noriginal\n## [1.0.0]\nlegacy\n")
@@ -191,7 +191,7 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self.plan()
         Path("CHANGELOG.md").write_text("## [2.0.0]\nnotes\n")
-        Path(".cursor-plugin/plugin.json").write_text('{"version":"1.0.0"}')
+        Path(policy.version.MANIFESTS[-1]).write_text('{"version":"1.0.0"}')
         self.sha = self.commit()
         self.tag()
         with self.assertRaises(SystemExit):
