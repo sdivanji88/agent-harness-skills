@@ -1,0 +1,11 @@
+{
+  "name": "public-repo-checklist",
+  "description": "Review a repository for public release and verify approved local fixes.",
+  "version": "2.0.0",
+  "author": {
+    "name": "Sughosh Divanji"
+  },
+  "homepage": "https://github.com/sdivanji88/agent-harness-skills",
+  "repository": "https://github.com/sdivanji88/agent-harness-skills",
+  "license": "MIT"
+}

@@ -7,8 +7,13 @@
   "plugins": [
     {
       "name": "generate-agent-harness",
-      "source": "./",
-      "description": "Scaffold a Claude Code agent harness with design consensus and verification, or review a repository for public release and verify approved local fixes."
+      "source": "./plugins/generate-agent-harness",
+      "description": "Scaffold a Claude Code agent harness with design consensus, specialist agents and verification."
+    },
+    {
+      "name": "public-repo-checklist",
+      "source": "./plugins/public-repo-checklist",
+      "description": "Review a repository for public release and verify approved local fixes."
     }
   ]
 }

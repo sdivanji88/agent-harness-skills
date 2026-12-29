@@ -1,14 +1,19 @@
 {
   "name": "generate-agent-harness",
   "displayName": "Generate Agent Harness",
-  "version": "1.2.0",
-  "description": "Scaffold a Claude Code agent harness with design consensus and verification, or review a repository for public release and verify approved local fixes.",
+  "version": "2.0.0",
+  "description": "Scaffold a Claude Code agent harness with design consensus, specialist agents and verification.",
   "author": {
     "name": "Sughosh Divanji"
   },
   "homepage": "https://github.com/sdivanji88/agent-harness-skills",
   "repository": "https://github.com/sdivanji88/agent-harness-skills",
   "license": "MIT",
-  "keywords": ["agent-harness", "claude-code", "scaffolding", "design-consensus", "public-repo-checklist"],
+  "keywords": [
+    "agent-harness",
+    "claude-code",
+    "scaffolding",
+    "design-consensus"
+  ],
   "skills": "./skills/"
 }

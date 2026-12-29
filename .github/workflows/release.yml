@@ -78,7 +78,11 @@ jobs:
         with:
           python-version: "3.13.18"
 
-      - run: bash skills/generate-agent-harness/tests/run.sh
+      - run: |
+          if [[ -d plugins/generate-agent-harness ]]; then
+            cd plugins/generate-agent-harness
+          fi
+          bash skills/generate-agent-harness/tests/run.sh
 
   publish:
     needs: [check, recovery]
